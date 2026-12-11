@@ -350,3 +350,79 @@ stats_version <- function (truncated = TRUE) {
 
     return (version)
 }
+
+#' Dates from which each version of the statistical standards applies
+#'
+#' Hand-curated from the DESCRIPTION history of
+#' ropensci/statistical-software-review-book. A row must be added here whenever
+#' a new version of the standards is released (a test checks that the last row
+#' matches the current version of the book).
+#' @noRd
+stats_versions <- data.frame (
+    version = c ("0.1", "0.2", "0.3"),
+    from = as.Date (c ("2021-10-08", "2022-11-25", "2026-10-20"))
+)
+
+#' Version of the statistical standards in force at a given date
+#'
+#' @param date A date, or a character string starting with a date (such as a
+#' GitHub timestamp).
+#' @return A single character containing the version number, or `NULL` if the
+#' date is missing or before the first version.
+#' @noRd
+stats_version_at <- function (date) {
+
+    if (length (date) == 0L || is.na (date [1])) {
+        return (NULL)
+    }
+    date <- as.Date (substring (as.character (date [1]), 1L, 10L))
+    i <- findInterval (date, stats_versions$from)
+    if (i == 0L) { # before the first version
+        return (NULL)
+    }
+    stats_versions$version [i]
+}
+
+#' Add a 'statsversion' HTML variable to the opening comment of a stats
+#' submission
+#'
+#' The line is inserted after the 'statsgrade' line, or after the
+#' 'submission-type' line if there is no grade line. Existing values are never
+#' overwritten, so that editors can correct them by hand.
+#'
+#' @param body Opening comment of the issue, as a character vector of lines
+#' (as returned by `get_issue_body()`).
+#' @param date Date at which the issue was opened.
+#' @return The (potentially) modified body.
+#' @noRd
+add_stats_version <- function (body, date) {
+
+    type <- get_html_var (body, "submission-type")
+    if (length (type) == 0L || type [1] != "Stats") {
+        return (body)
+    }
+    if (any (grepl ("<!--statsversion-->", body, fixed = TRUE))) {
+        return (body)
+    }
+    v <- stats_version_at (date)
+    if (is.null (v)) {
+        return (body)
+    }
+
+    index <- grep ("<!--end-statsgrade-->", body, fixed = TRUE)
+    if (length (index) == 0L) {
+        index <- grep ("<!--end-submission-type-->", body, fixed = TRUE)
+    }
+    index <- index [1]
+
+    # Keep line endings of body (lines may end with '\r'):
+    eol <- ifelse (grepl ("\r$", body [index]), "\r", "")
+    new_line <- paste0 (
+        "Standards version: <!--statsversion-->",
+        v,
+        "<!--end-statsversion-->",
+        eol
+    )
+
+    append (body, new_line, after = index)
+}
