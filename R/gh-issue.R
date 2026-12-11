@@ -17,7 +17,8 @@ check_issue_template <- function (orgrepo, issue_num) {
         return (out)
     }
 
-    html_must_have <- html_variables [html_variables != "statsgrade"]
+    html_optional <- c ("statsgrade", "statsversion")
+    html_must_have <- setdiff (html_variables, html_optional)
 
     submission_type <- get_html_variable (x, "submission-type")
     if (length (submission_type) == 0L) {
@@ -36,9 +37,11 @@ check_issue_template <- function (orgrepo, issue_num) {
         character (1)
     )
 
-    # separate checks for optional stats variable:
-    if (has_html_variable (x, "statsgrade")) {
-        chk <- c (chk, check_html_variable (x, "statsgrade"))
+    # separate checks for optional stats variables:
+    for (v in html_optional) {
+        if (has_html_variable (x, v)) {
+            chk <- c (chk, check_html_variable (x, v))
+        }
     }
 
     chk <- chk [which (nzchar (chk))]
@@ -90,6 +93,16 @@ check_issue_template <- function (orgrepo, issue_num) {
 
 get_issue_body <- function (orgrepo, issue_num) {
 
+    get_issue_body_and_date (orgrepo, issue_num)$body
+}
+
+#' Get opening comment and creation date of an issue
+#'
+#' @return List with 'body' (character vector of lines) and 'created_at'
+#' (character timestamp, or `NULL`).
+#' @noRd
+get_issue_body_and_date <- function (orgrepo, issue_num) {
+
     org <- strsplit (orgrepo, "/|%2F") [[1]] [1]
     repo <- strsplit (orgrepo, "/|%2F") [[1]] [2]
 
@@ -102,8 +115,10 @@ get_issue_body <- function (orgrepo, issue_num) {
     x <- gh::gh_gql (qry)
     body <- x$data$repository$issue$body
     if (is.null (body)) body <- ""
-    strsplit (body, "\\n") [[1]]
-
+    list (
+        body = strsplit (body, "\\n") [[1]],
+        created_at = x$data$repository$issue$createdAt
+    )
 }
 
 #' The YAML front-matter in issue template MUST have a blank line before the
@@ -133,6 +148,7 @@ html_variables <- c (
     "repourl",
     "submission-type",
     "statsgrade",
+    "statsversion",
     "editor",
     "reviewers-list",
     "due-dates-list"
@@ -254,6 +270,16 @@ check_html_variable <- function (x, variable) {
                 "]"
             )
         }
+
+    } else if (variable == "statsversion") {
+
+        if (!x %in% stats_versions$version) {
+            out <- paste0 (
+                "'statsversion' variable must be one of [",
+                paste0 (stats_versions$version, collapse = ", "),
+                "]"
+            )
+        }
     }
 
     return (out)
@@ -333,6 +359,7 @@ issue_body_qry <- function (org, repo, issue_num) {
         repository(owner:\"", org, "\", name:\"", repo, "\") {
             issue(number:", issue_num, ") {
                   body
+                  createdAt
             }
         }
     }")
