@@ -255,66 +255,6 @@ srr_counts_summary <- function (srr_rep, has_errors = FALSE) {
     return (out)
 }
 
-#' Get stats badge grade and standards version for a submission
-#'
-#' @param repo The submission repo
-#' @param issue_num GitHub issue number of submission
-#' @return A single character containing the label used directly for the issue
-#' badge
-#' @family ropensci
-#' @export
-stats_badge <- function (repo = "ropensci/software-review",
-                         issue_num = 258) {
-
-    # This by default returns only the opening comment. Additional comments can
-    # be extracted with the "-c" flag.
-    args <- list (
-        "issue",
-        "view",
-        issue_num,
-        "-R",
-        repo
-    )
-
-    out <- system2 ("gh", args = args, stdout = TRUE, wait = TRUE)
-
-    return (stats_badge_from_opening_comment (out))
-}
-
-stats_badge_from_opening_comment <- function (out) {
-
-    type <- get_html_var (out, "submission-type")
-    if (length (type) == 0L) {
-        return (NULL)
-    }
-    if (type != "Stats") {
-        return (NULL)
-    }
-
-    labels <- grep ("^labels\\:", out, value = TRUE) [1]
-    res <- NULL
-
-    if (grepl ("approved", labels)) {
-
-        g <- regexpr (
-            "6\\/approved\\-(bronze|silver|gold)\\-v[0-9]+\\.[0-9]+$",
-            labels
-        )
-        res <- regmatches (labels, g)
-
-    } else {
-
-        grade <- get_html_var (out, "statsgrade")
-        if (length (grade) > 0L) {
-            version <- stats_version (truncated = TRUE)
-            res <- paste0 ("6/approved-", grade, "-v", version)
-        }
-
-    }
-
-    return (res)
-}
-
 get_html_var <- function (x, expr = "submission-type") {
 
     x <- grep (paste0 ("<!--", expr, "-->"), x, value = TRUE)
