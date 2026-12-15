@@ -31,3 +31,28 @@ test_that ("post_to_issue functionality", {
     expect_equal (names (args), c ("cmt", "args"))
     expect_length (args$args, 10L)
 })
+
+test_that("yaml_space works as documented for the simplest case", {
+  expect_true(yaml_space(c("", "---")))
+  expect_false(yaml_space(c("", "blah", "---")))
+})
+
+test_that("yaml_space hanldes markdown lines '---' beyond the yaml header", {
+  expect_true(yaml_space(c("", "---", "blah", "---")))
+  expect_true(yaml_space(c("", "---", "---")))
+  expect_true(yaml_space(c("", "---", "---", "---")))
+
+  expect_false(yaml_space(c("---", "---")))
+  expect_false(yaml_space(c("---", "", "---")))
+})
+
+test_that("yaml_space with edge cases behaves as documented", {
+  # No "---"
+  expect_false(yaml_space(c("", "blah")))
+  # No "---" nor space before "---"
+  expect_false(yaml_space("blah"))
+  # No space before "---"
+  expect_false(yaml_space("---"))
+  # No space before "---"
+  expect_false(yaml_space(c("---", "")))
+})
