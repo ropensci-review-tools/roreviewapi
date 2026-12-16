@@ -21,3 +21,5 @@
 ^pkgdown$
 ^restart\.sh$
 ^vignettes/makefile$
+^docker-entrypoint\.sh$
+^\.dockerignore$
