@@ -167,6 +167,13 @@ collate_editor_check <- function (checks) {
         }
     }
 
+    if (!is.null (a$repo) && !is.null (a$issue_num)) {
+        checks_md <- tryCatch (
+            edit_issue_with_stats_version (checks_md, a$repo, a$issue_num),
+            error = function (e) checks_md
+        )
+    }
+
     out <- paste0 (checks_md, collapse = "\n")
     a <- attributes (checks_md)
     if ("srr" %in% names (checks$info)) {
@@ -301,6 +308,40 @@ edit_issue_with_subdir <- function (checks_md, orgrepo, issue_num) {
                 body = paste0 (new_body, collapse = "\n")
             )
         }
+    }
+
+    attributes (checks_md) <- a
+
+    return (checks_md)
+}
+
+#' Add 'statsversion' HTML variable to opening comment of stats submissions
+#'
+#' The version is that of the standards in force when the issue was opened, not
+#' when the check is run. Existing values are never overwritten.
+#' @noRd
+edit_issue_with_stats_version <- function (checks_md, orgrepo, issue_num) {
+
+    a <- attributes (checks_md)
+
+    issue <- get_issue_body_and_date (orgrepo, issue_num)
+    new_body <- add_stats_version (issue$body, issue$created_at)
+
+    if (!identical (new_body, issue$body)) {
+
+        gh::gh (
+            paste0 ("PATCH /repos/", orgrepo, "/issues/", issue_num),
+            body = paste0 (new_body, collapse = "\n")
+        )
+
+        checks_md <- c (
+            checks_md,
+            "",
+            paste0 (
+                "The initial submission template has been edited ",
+                "to add a 'Standards version:' line."
+            )
+        )
     }
 
     attributes (checks_md) <- a
