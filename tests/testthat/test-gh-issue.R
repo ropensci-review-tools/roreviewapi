@@ -37,7 +37,7 @@ test_that ("yaml_space works as documented for the simplest case", {
     expect_false (yaml_space (c ("", "blah", "---")))
 })
 
-test_that ("yaml_space hanldes markdown lines '---' beyond the yaml header", {
+test_that ("yaml_space handles markdown lines '---' beyond the yaml header", {
     expect_true (yaml_space (c ("", "---", "blah", "---")))
     expect_true (yaml_space (c ("", "---", "---")))
     expect_true (yaml_space (c ("", "---", "---", "---")))
