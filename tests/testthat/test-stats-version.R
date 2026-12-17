@@ -5,7 +5,8 @@ version_line <- function (v) {
 }
 
 test_that ("stats_version_at", {
-    expect_null (stats_version_at ("2021-10-07"))
+    date_before_first_version <- "2021-10-07"
+    expect_null (stats_version_at (date_before_first_version))
     expect_null (stats_version_at (NA))
     expect_null (stats_version_at (NULL))
     expect_equal (stats_version_at ("2021-10-08"), "0.1")
