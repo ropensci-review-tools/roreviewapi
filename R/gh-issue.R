@@ -118,12 +118,20 @@ yaml_space <- function (body) {
 
     # Remove any terminal (windows) carriage returns:
     body <- gsub ("\\r$", "", body)
-    yaml_close <- grep ("^\\-\\-\\-$", body)
-    if (length (yaml_close) == 0L) {
+
+    yaml_patterns <- grep ("^\\-\\-\\-$", body)
+    if (length (yaml_patterns) == 0L) {
         return (FALSE)
     }
-    head <- body [seq_len (min (yaml_close))]
+
+    yaml_close <- min (yaml_patterns)
+    head <- body [seq_len (yaml_close)]
+
     empty <- which (!nzchar (head))
+    if (length (empty) == 0L) {
+        return (FALSE)
+    }
+
     # And there should be an "empty" just before 'yaml_close':
     min (yaml_close - empty) == 1L
 }
