@@ -29,7 +29,6 @@ Other ropensci:
 \code{\link[=readme_has_peer_review_badge]{readme_has_peer_review_badge()}},
 \code{\link[=srr_counts]{srr_counts()}},
 \code{\link[=srr_counts_from_report]{srr_counts_from_report()}},
-\code{\link[=srr_counts_summary]{srr_counts_summary()}},
-\code{\link[=stats_badge]{stats_badge()}}
+\code{\link[=srr_counts_summary]{srr_counts_summary()}}
 }
 \concept{ropensci}
